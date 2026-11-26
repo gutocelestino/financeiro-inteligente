@@ -49,7 +49,7 @@ document.getElementById('authToggle').addEventListener('click',()=>{
 let supabase=null;
 const supabaseReady=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2';
+  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
   script.async=true;
   script.onload=()=>{
     try{
