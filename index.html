@@ -47,33 +47,22 @@ document.getElementById('authToggle').addEventListener('click',()=>{
   setAuthMode(authMode==='login'?'signup':'login');
 });
 let supabase=null;
-const supabaseReady=new Promise((resolve,reject)=>{
-  const script=document.createElement('script');
-  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2';
-  script.onerror=()=>{
-    const fallback=document.createElement('script');
-    fallback.src='https://unpkg.com/@supabase/supabase-js@2.119.2';
-    fallback.onload=()=>{
-      try{
-        if(!window.supabase||typeof window.supabase.createClient!=='function') throw new Error('O CDN carregou, mas não disponibilizou o cliente Supabase.');
-        supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-        resolve(supabase);
-      }catch(error){reject(error)}
-    };
-    fallback.onerror=()=>reject(new Error('Não foi possível carregar a biblioteca Supabase pelos dois CDNs. Verifique bloqueios de rede ou extensão do navegador.'));
-    document.head.appendChild(fallback);
-  };
-  script.async=true;
-  script.onload=()=>{
+// Carrega o SDK como módulo ES, sem depender de window.supabase ou de bundle UMD.
+const supabaseReady=(async()=>{
+  let sdk;
+  try{
+    sdk=await import('https://esm.sh/@supabase/supabase-js@2.119.2');
+  }catch(firstError){
     try{
-      if(!window.supabase||typeof window.supabase.createClient!=='function') throw new Error('A biblioteca de autenticação não ficou disponível.');
-      supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-      resolve(supabase);
-    }catch(error){reject(error)}
-  };
-  script.onerror=()=>reject(new Error('Não foi possível carregar a conexão segura. Verifique sua internet e tente novamente.'));
-  document.head.appendChild(script);
-});
+      sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');
+    }catch(secondError){
+      throw new Error('Não foi possível carregar o SDK do Supabase. Os dois endereços de biblioteca falharam. Detalhe: '+(secondError.message||secondError));
+    }
+  }
+  if(!sdk||typeof sdk.createClient!=='function') throw new Error('O SDK foi carregado, mas a função createClient não foi encontrada.');
+  supabase=sdk.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  return supabase;
+})();
 const KEY='financeiro_inteligente_cloud_cache',today=()=>new Date().toISOString().slice(0,10),monthNow=()=>today().slice(0,7);
 const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
