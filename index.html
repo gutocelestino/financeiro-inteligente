@@ -49,7 +49,20 @@ document.getElementById('authToggle').addEventListener('click',()=>{
 let supabase=null;
 const supabaseReady=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
+  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2';
+  script.onerror=()=>{
+    const fallback=document.createElement('script');
+    fallback.src='https://unpkg.com/@supabase/supabase-js@2.119.2';
+    fallback.onload=()=>{
+      try{
+        if(!window.supabase||typeof window.supabase.createClient!=='function') throw new Error('O CDN carregou, mas não disponibilizou o cliente Supabase.');
+        supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+        resolve(supabase);
+      }catch(error){reject(error)}
+    };
+    fallback.onerror=()=>reject(new Error('Não foi possível carregar a biblioteca Supabase pelos dois CDNs. Verifique bloqueios de rede ou extensão do navegador.'));
+    document.head.appendChild(fallback);
+  };
   script.async=true;
   script.onload=()=>{
     try{
