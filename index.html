@@ -37,7 +37,7 @@
 
 <div class="modal" id="commitModal"><div class="modal-box"><button class="close" id="closeCommit">×</button><h2>Nova parcela</h2><form id="commitForm" class="form-grid"><div class="field full"><label>Nome da compra</label><input name="name" required placeholder="Ex.: Celular, televisão, compra no cartão..."></div><div class="field"><label>Valor de cada parcela</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>Categoria</label><select name="category"><option>Cartão de crédito</option><option>Parcelas</option><option>Moradia</option><option>Mercado</option><option>Alimentação</option><option>Outros</option></select></div><div class="field"><label>Área</label><select name="area"><option value="personal">Pessoal</option><option value="business">Empresarial</option></select></div><div class="field"><label>Dia do vencimento</label><input name="day" type="number" min="1" max="31" value="10" required></div><div class="field"><label>Começa em</label><input name="start" type="month" required></div><div class="field"><label>Total de parcelas</label><input name="count" type="number" min="1" max="360" placeholder="Ex.: 12" required></div><div class="full"><button class="btn primary" style="width:100%">Salvar parcela</button></div></form></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script>
 const SUPABASE_URL='https://ewputrymjceervtfxxds.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_GzuhEU6RVWrTtW20dNrJoQ_shy3xOkX';
