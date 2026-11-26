@@ -37,7 +37,7 @@
 
 <div class="modal" id="commitModal"><div class="modal-box"><button class="close" id="closeCommit">×</button><h2>Nova parcela</h2><form id="commitForm" class="form-grid"><div class="field full"><label>Nome da compra</label><input name="name" required placeholder="Ex.: Celular, televisão, compra no cartão..."></div><div class="field"><label>Valor de cada parcela</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field"><label>Categoria</label><select name="category"><option>Cartão de crédito</option><option>Parcelas</option><option>Moradia</option><option>Mercado</option><option>Alimentação</option><option>Outros</option></select></div><div class="field"><label>Área</label><select name="area"><option value="personal">Pessoal</option><option value="business">Empresarial</option></select></div><div class="field"><label>Dia do vencimento</label><input name="day" type="number" min="1" max="31" value="10" required></div><div class="field"><label>Começa em</label><input name="start" type="month" required></div><div class="field"><label>Total de parcelas</label><input name="count" type="number" min="1" max="360" placeholder="Ex.: 12" required></div><div class="full"><button class="btn primary" style="width:100%">Salvar parcela</button></div></form></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+
 <script>
 const SUPABASE_URL='https://ewputrymjceervtfxxds.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_GzuhEU6RVWrTtW20dNrJoQ_shy3xOkX';
@@ -47,13 +47,20 @@ document.getElementById('authToggle').addEventListener('click',()=>{
   setAuthMode(authMode==='login'?'signup':'login');
 });
 let supabase=null;
-try{
-  if(!window.supabase||typeof window.supabase.createClient!=='function') throw new Error('A conexão de autenticação não carregou. Atualize a página e tente novamente.');
-  supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-}catch(initError){
-  console.error('Falha ao iniciar Supabase:',initError);
-  authMessage(initError.message||'Não foi possível iniciar a conexão. Atualize a página.',true);
-}
+const supabaseReady=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2';
+  script.async=true;
+  script.onload=()=>{
+    try{
+      if(!window.supabase||typeof window.supabase.createClient!=='function') throw new Error('A biblioteca de autenticação não ficou disponível.');
+      supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+      resolve(supabase);
+    }catch(error){reject(error)}
+  };
+  script.onerror=()=>reject(new Error('Não foi possível carregar a conexão segura. Verifique sua internet e tente novamente.'));
+  document.head.appendChild(script);
+});
 const KEY='financeiro_inteligente_cloud_cache',today=()=>new Date().toISOString().slice(0,10),monthNow=()=>today().slice(0,7);
 const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -65,7 +72,7 @@ const txModal=document.getElementById('txModal'),commitModal=document.getElement
 function authMessage(msg,isError=false){const el=document.getElementById('authMessage');el.textContent=msg;el.style.color=isError?'var(--red)':'var(--green)'}
 function setAuthMode(mode){authMode=mode;document.getElementById('authTitle').textContent=mode==='login'?'Entre na sua conta':'Crie sua conta';document.getElementById('authHelp').textContent=mode==='login'?'Acesse seu financeiro de qualquer dispositivo.':'Crie seu acesso para começar a organizar suas finanças.';document.getElementById('authSubmit').textContent=mode==='login'?'Entrar':'Criar conta';document.getElementById('authToggle').textContent=mode==='login'?'Ainda não tem conta? Criar conta':'Já tem uma conta? Entrar';document.getElementById('authPassword').autocomplete=mode==='login'?'current-password':'new-password';authMessage('')}
 // O evento do botão já foi registrado acima, antes da inicialização do Supabase.
-document.getElementById('authForm').onsubmit=async e=>{e.preventDefault();if(!supabase){authMessage('A conexão não carregou. Atualize a página e tente novamente.',true);return}const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;const btn=document.getElementById('authSubmit');btn.disabled=true;btn.textContent='Aguarde...';authMessage('');try{if(authMode==='login'){const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;}else{const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});if(error)throw error;if(data.session){await enterApp(data.session.user)}else{authMessage('Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre.');setAuthMode('login')}}}catch(err){authMessage(err.message||'Não foi possível concluir. Tente novamente.',true)}finally{btn.disabled=false;btn.textContent=authMode==='login'?'Entrar':'Criar conta'}};
+document.getElementById('authForm').onsubmit=async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;const btn=document.getElementById('authSubmit');btn.disabled=true;btn.textContent='Aguarde...';authMessage('');try{await supabaseReady;if(authMode==='login'){const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;}else{const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});if(error)throw error;if(data.session){await enterApp(data.session.user)}else{authMessage('Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre.');setAuthMode('login')}}}catch(err){authMessage(err.message||'Não foi possível concluir. Tente novamente.',true)}finally{btn.disabled=false;btn.textContent=authMode==='login'?'Entrar':'Criar conta'}};
 document.getElementById('signOutBtn').onclick=async()=>{await supabase.auth.signOut();currentUser=null;document.getElementById('mainApp').classList.remove('authenticated');document.getElementById('authGate').style.display='grid';setAuthMode('login')};
 async function enterApp(user){currentUser=user;document.getElementById('authGate').style.display='none';document.getElementById('mainApp').classList.add('authenticated');document.getElementById('accountEmail').textContent=user.email||'';try{await loadCloud();render()}catch(err){alert('Não consegui carregar seus dados: '+(err.message||err));document.getElementById('mainApp').classList.remove('authenticated');document.getElementById('authGate').style.display='grid';}}
 async function loadCloud(){const tables=['finance_transactions','finance_goals','category_plans','installments','installment_payments'];const results=await Promise.all(tables.map(t=>supabase.from(t).select('*')));for(let i=0;i<results.length;i++)if(results[i].error)throw results[i].error;const [tx,goals,plans,inst,payments]=results.map(r=>r.data||[]);const paymentMap={};payments.forEach(p=>{(paymentMap[p.installment_id]??=[]).push({id:p.id,month:p.paid_month.slice(0,7),amount:+p.amount_paid})});state={tx:tx.map(x=>({id:x.id,description:x.description,type:x.kind,amount:+x.amount,category:x.category,area:x.area,date:x.transaction_date,account:x.account_name||'Mercado Pago'})),goals:goals.map(x=>({id:x.id,name:x.name,target:+x.target_amount,saved:+x.current_amount,date:x.target_date||'',priority:({high:'Alta',medium:'Média',low:'Baixa'})[x.priority]||'Média'})),categoryPlans:plans.map(x=>({id:x.id,name:x.name,amount:+x.monthly_amount,area:x.area})),commitments:inst.map(x=>({id:x.id,name:x.name,kind:'installment',amount:+x.amount_per_installment,count:+x.installment_count,total:+x.total_amount||0,category:x.category,area:x.area,day:+x.due_day,start:x.start_month.slice(0,7),paymentRecords:paymentMap[x.id]||[]})),budget:null};localStorage.setItem(KEY,JSON.stringify(state))}
@@ -100,5 +107,5 @@ window.editCommit=id=>{let x=state.commitments.find(c=>c.id===id);if(!x)return;e
 document.getElementById('goalForm').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target);state.goals.push({id:uid(),name:f.get('name'),target:+f.get('target'),saved:+f.get('saved'),date:f.get('date'),priority:f.get('priority')});e.target.reset();await save()};
 document.getElementById('search').oninput=()=>{document.getElementById('txRows').innerHTML=filtered().map(txRow).join('')||'<tr><td colspan="6" class="empty">Nenhum lançamento.</td></tr>'};document.getElementById('filter').onchange=()=>document.getElementById('search').dispatchEvent(new Event('input'));
 document.getElementById('ask').onclick=()=>{let q=document.getElementById('question').value.toLowerCase(),t=totals(),answer=`Neste mês: ${brl(t.in)} em entradas e ${brl(t.out)} em despesas registradas.`;if(q.includes('fix'))answer+=` Seus compromissos cadastrados somam ${brl(state.commitments.reduce((a,c)=>a+c.amount,0))} por mês.`;document.getElementById('chat').innerHTML+=`<p><b>Você:</b> ${esc(document.getElementById('question').value)}</p><p><b>Assistente:</b> ${answer}</p>`;document.getElementById('question').value=''};
-supabase.auth.getSession().then(({data})=>{if(data.session&&(!currentUser||currentUser.id!==data.session.user.id))enterApp(data.session.user)});supabase.auth.onAuthStateChange((event,session)=>{if(session&&(!currentUser||currentUser.id!==session.user.id)){const user=session.user;setTimeout(()=>enterApp(user),0)}else if(!session&&currentUser){currentUser=null;document.getElementById('mainApp').classList.remove('authenticated');document.getElementById('authGate').style.display='grid'}});
+supabaseReady.then(client=>{client.auth.getSession().then(({data})=>{if(data.session&&(!currentUser||currentUser.id!==data.session.user.id))enterApp(data.session.user)});client.auth.onAuthStateChange((event,session)=>{if(session&&(!currentUser||currentUser.id!==session.user.id)){const user=session.user;setTimeout(()=>enterApp(user),0)}else if(!session&&currentUser){currentUser=null;document.getElementById('mainApp').classList.remove('authenticated');document.getElementById('authGate').style.display='grid'}})}).catch(error=>{console.error('Falha ao conectar autenticação:',error);authMessage(error.message||'Não foi possível conectar. Confira sua internet e tente novamente.',true)});
 </script></body></html>
