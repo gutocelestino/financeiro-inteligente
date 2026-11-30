@@ -423,7 +423,7 @@ cardForm.onsubmit=async e=>{
  }catch(err){console.error('Erro ao salvar cartão:',err);alert('Não consegui salvar o cartão. '+(err.message||'Verifique sua conexão e tente novamente.'))}
  finally{submit.disabled=false;submit.textContent=original}
 };
-document.getElementById('search').oninput=()=>{document.getElementById('txRows').innerHTML=filtered().map(txRow).join('')||'<tr><td colspan="6" class="empty">Nenhum lançamento.</td></tr>'};
+
 document.getElementById('ask').onclick=()=>{let q=document.getElementById('question').value.toLowerCase(),t=totals(),answer=`Neste mês: ${brl(t.in)} em entradas e ${brl(t.out)} em despesas registradas.`;if(q.includes('fix'))answer+=` Seus compromissos cadastrados somam ${brl(state.commitments.reduce((a,c)=>a+c.amount,0))} por mês.`;document.getElementById('chat').innerHTML+=`<p><b>Você:</b> ${esc(document.getElementById('question').value)}</p><p><b>Assistente:</b> ${answer}</p>`;document.getElementById('question').value=''};
 // A restauração inicial é conduzida pelo evento oficial INITIAL_SESSION do Supabase.
 // Assim evitamos disputar a leitura inicial com uma segunda chamada manual a getSession().
