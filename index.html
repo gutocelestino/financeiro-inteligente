@@ -165,16 +165,20 @@ const carteiraIncomeHistory=[
 ];
 function renderIncome(){
  const monthInput=document.getElementById('incomeMonth');if(monthInput&&!monthInput.value)monthInput.value=monthNow();const month=monthInput?.value||monthNow(),monthLabel=new Date(month+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),entries=state.tx.filter(x=>x.type==='income'&&String(x.date||'').startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('incomeMonthHeading').textContent='Entradas de '+monthLabel;
- const avulso=entries.filter(x=>x.category==='Avulsos').reduce((a,x)=>a+x.amount,0);
- const subscriptions=entries.filter(x=>x.category==='Assinaturas').reduce((a,x)=>a+x.amount,0);
- const other=entries.filter(x=>!['Avulsos','Assinaturas'].includes(x.category)).reduce((a,x)=>a+x.amount,0);
+ const historical=carteiraIncomeHistory.find(x=>x.month===month);
+ const hasRealEntries=entries.length>0;
+ const avulso=hasRealEntries?entries.filter(x=>x.category==='Avulsos').reduce((a,x)=>a+x.amount,0):(historical?.avulso||0);
+ const subscriptions=hasRealEntries?entries.filter(x=>x.category==='Assinaturas').reduce((a,x)=>a+x.amount,0):(historical?.subscriptions||0);
+ const other=hasRealEntries?entries.filter(x=>!['Avulsos','Assinaturas'].includes(x.category)).reduce((a,x)=>a+x.amount,0):0;
  document.getElementById('incomeAvulsoCurrent').textContent=brl(avulso);
  document.getElementById('incomeSubscriptionCurrent').textContent=brl(subscriptions);
  document.getElementById('incomeMonthTotal').textContent=brl(avulso+subscriptions+other);
  document.getElementById('incomeMonthAvulso').textContent=brl(avulso);
  document.getElementById('incomeMonthSubscription').textContent=brl(subscriptions);
  document.getElementById('incomeMonthOther').textContent=brl(other);
- document.getElementById('incomeEntriesList').innerHTML=entries.map(x=>'<div class="income-row"><div><b>'+esc(x.description)+'</b><small>'+dateBR(x.date)+' · '+esc(x.category||'Outra entrada')+'</small></div><strong>+ '+brl(x.amount)+'</strong></div>').join('')||'<div class="empty">Nenhuma entrada lançada neste mês. Use os botões acima para registrar seus recebimentos.</div>';
+ const realRows=entries.map(x=>'<div class="income-row"><div><b>'+esc(x.description)+'</b><small>'+dateBR(x.date)+' · '+esc(x.category||'Outra entrada')+'</small></div><strong>+ '+brl(x.amount)+'</strong></div>').join('');
+ const historicalRows=!hasRealEntries&&historical?'<div class="notice" style="margin:10px 0">Histórico importado da Carteira – Barbearia. Valores de comissão agrupados por período; não são lançamentos individuais.</div><div class="income-row"><div><b>Comissões de serviços avulsos e produtos</b><small>Recebimento de referência: dia 1º</small></div><strong>+ '+brl(historical.avulso)+'</strong></div><div class="income-row"><div><b>Comissões de assinaturas</b><small>Recebimento de referência: dia 15</small></div><strong>+ '+brl(historical.subscriptions)+'</strong></div>':'';
+ document.getElementById('incomeEntriesList').innerHTML=realRows+historicalRows||'<div class="empty">Nenhuma entrada registrada neste mês.</div>';
  document.getElementById('incomeHistoryRows').innerHTML=carteiraIncomeHistory.slice().reverse().map(x=>{const label=new Date(x.month+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});return '<tr><td>'+label+'</td><td>'+brl(x.avulso)+'</td><td>'+brl(x.subscriptions)+'</td><td class="income-history-total">'+brl(x.avulso+x.subscriptions)+'</td></tr>'}).join('');
 }
 function openIncomeForm(kind){
