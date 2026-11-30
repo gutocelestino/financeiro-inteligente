@@ -36,10 +36,7 @@ main{padding:34px clamp(18px,4vw,56px);max-width:1500px;width:100%;margin:0 auto
 <div class="card" style="margin-top:14px"><div class="section-head"><h2>Composição de <span id="planningMonthLabel"></span></h2><span class="tag">Previsão do mês</span></div><div id="planningTotals" class="grid" style="grid-template-columns:1fr;gap:12px"></div></div>
 <div class="card annual-chart-card">
  <div class="section-head"><div><h2>Comparativo anual</h2><p class="sub">Veja a evolução mês a mês e entre nas categorias para analisar cada parte.</p></div><div class="annual-year"><label for="annualChartYear">Ano</label><select id="annualChartYear"></select></div></div>
- <div class="chart-filters" id="annualChartFilters">
-  <button type="button" class="active" data-chart="all">Geral</button><button type="button" data-chart="fixed">Fixas</button><button type="button" data-chart="variable">Variáveis</button><button type="button" data-chart="installments">Parcelas</button><button type="button" data-chart="cards">Cartões</button>
- </div>
- <div class="annual-chart-total"><span id="annualChartTitle">Total previsto no ano</span><strong id="annualChartTotal">R$ 0,00</strong></div>
+ <div class="annual-chart-total"><span id="annualChartTitle">Parcelas previstas no ano</span><strong id="annualChartTotal">R$ 0,00</strong></div>
  <div class="annual-chart" id="annualChart" aria-label="Gráfico mensal comparativo"></div>
  <div class="annual-chart-legend"><span><i></i> Valor previsto por mês</span><small id="annualChartNote">Valores calculados com base no planejamento cadastrado.</small></div>
 </div>
@@ -126,32 +123,23 @@ function render(){let t=totals();document.getElementById('balance').textContent=
 function txRow(x){return `<tr><td>${esc(x.description)}</td><td>${esc(x.category)}</td><td>${x.area==='personal'?'Pessoal':'Empresarial'}</td><td>${dateBR(x.date)}</td><td class="${x.type==='income'?'green':'red'}">${x.type==='income'?'+':'−'} ${brl(x.amount)}</td><td><button class="btn" onclick="editTx('${x.id}')">Editar</button> <button class="btn" onclick="removeTx('${x.id}')">Excluir</button></td></tr>`}
 function goalHTML(g){let pct=Math.min(100,g.saved/g.target*100);return `<div class="group"><div class="group-head"><b>${esc(g.name)}</b><span>${brl(g.saved)} / ${brl(g.target)}</span></div><div class="track"><div class="fill" style="width:${pct}%"></div></div><small class="hint">${pct.toFixed(0)}% concluído</small></div>`}
 function filtered(){let q=(document.getElementById('search')?.value||'').toLowerCase(),f=document.getElementById('filter')?.value||'all';return state.tx.filter(x=>(f==='all'||x.type===f)&&(`${x.description} ${x.category}`).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date))}
-let annualChartMode='all';
 function renderAnnualChart(){
  const yearSelect=document.getElementById('annualChartYear');
  if(!yearSelect)return;
  if(!yearSelect.options.length){const current=Number(monthNow().slice(0,4));for(let y=current-2;y<=current+3;y++){const opt=document.createElement('option');opt.value=String(y);opt.textContent=String(y);yearSelect.appendChild(opt)}yearSelect.value=String(current)}
- const year=Number(yearSelect.value),months=Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0'));
- const fixed=state.categoryPlans.filter(x=>x.expenseType!=='variable').reduce((a,x)=>a+(Number(x.amount)||0),0);
- const variable=state.categoryPlans.filter(x=>x.expenseType==='variable').reduce((a,x)=>a+(Number(x.amount)||0),0);
- const monthData=months.map(m=>{
-  const month=year+'-'+m;
-  const installments=state.commitments.filter(x=>{const start=x.start||monthNow(),diff=(year-Number(start.slice(0,4)))*12+(Number(m)-Number(start.slice(5,7)));return diff>=0&&diff<Number(x.count||0)});
-  const installmentTotal=installments.reduce((a,x)=>a+(Number(x.amount)||0),0);
-  const cardTotal=installments.filter(x=>x.cardId).reduce((a,x)=>a+(Number(x.amount)||0),0);
-  return {month,fixed,variable,installments:installmentTotal,cards:cardTotal,all:fixed+variable+installmentTotal};
+ const year=Number(yearSelect.value);
+ const monthData=Array.from({length:12},(_,i)=>{
+  const month=String(i+1).padStart(2,'0');
+  const installments=state.commitments.filter(x=>{const start=x.start||monthNow(),diff=(year-Number(start.slice(0,4)))*12+(Number(month)-Number(start.slice(5,7)));return diff>=0&&diff<Number(x.count||0)});
+  return {month,value:installments.reduce((a,x)=>a+(Number(x.amount)||0),0)};
  });
- const labels={all:'Geral',fixed:'Despesas fixas',variable:'Despesas variáveis',installments:'Parcelas',cards:'Parcelas vinculadas a cartões'};
- const values=monthData.map(x=>x[annualChartMode]||0),max=Math.max(...values,1),sum=values.reduce((a,x)=>a+x,0);
- document.getElementById('annualChartTitle').textContent=labels[annualChartMode]+' · total no ano';
+ const values=monthData.map(x=>x.value),max=Math.max(...values,1),sum=values.reduce((a,x)=>a+x,0);
+ document.getElementById('annualChartTitle').textContent='Total de parcelas previstas no ano';
  document.getElementById('annualChartTotal').textContent=brl(sum);
- document.getElementById('annualChart').innerHTML=monthData.map((x,i)=>{const value=values[i],height=value?Math.max(3,value/max*100):0;const label=new Date(x.month+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','');return '<div class="annual-month" title="'+label+'/'+year+' · '+brl(value)+'"><div class="annual-bar-area"><div class="annual-bar" style="height:'+height+'%"></div></div><small>'+label+'</small></div>'}).join('');
- document.getElementById('annualChartNote').textContent=annualChartMode==='variable'?'O gráfico usa os valores mensais cadastrados para despesas variáveis.':annualChartMode==='cards'?'Considera apenas parcelas vinculadas a cartões; compras à vista ainda não entram nesta previsão.':'Valores previstos com base nas despesas e parcelas cadastradas.';
- document.querySelectorAll('#annualChartFilters button').forEach(b=>b.classList.toggle('active',b.dataset.chart===annualChartMode));
+ document.getElementById('annualChart').innerHTML=monthData.map(x=>{const height=x.value?Math.max(3,x.value/max*100):0;const label=new Date(year+'-'+x.month+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','');return '<div class="annual-month" title="'+label+'/'+year+' · '+brl(x.value)+'"><div class="annual-bar-area"><div class="annual-bar" style="height:'+height+'%"></div></div><small>'+label+'</small></div>'}).join('');
+ document.getElementById('annualChartNote').textContent='Soma todas as parcelas previstas, tanto de compras vinculadas a cartões quanto de compromissos sem cartão.';
 }
 document.getElementById('annualChartYear').onchange=renderAnnualChart;
-document.querySelectorAll('#annualChartFilters button').forEach(b=>b.onclick=()=>{annualChartMode=b.dataset.chart;renderAnnualChart()});
-
 function renderPlanning(){
  const monthInput=document.getElementById('planningMonth');if(!monthInput.value)monthInput.value=monthNow();
  const month=monthInput.value,monthLabel=new Date(month+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
