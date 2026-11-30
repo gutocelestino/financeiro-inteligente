@@ -402,17 +402,19 @@ function renderGoalSidebar(){
 function renderGoals(){
  if(!document.getElementById('goalList'))return;
  const goals=state.goals||[];
- const target=goals.reduce((a,g)=>a+(Number(g.target)||0),0);
- const saved=goals.reduce((a,g)=>a+(Number(g.saved)||0),0);
- const pct=target?Math.min(100,saved/target*100):0;
- document.getElementById('goalsCount').textContent=goals.length;
- document.getElementById('goalsTargetTotal').textContent=brl(target);
- document.getElementById('goalsSavedTotal').textContent=brl(saved);
- document.getElementById('goalsProgress').textContent=pct.toFixed(0)+'%';
  const groups=[...(state.goalGroups||[])].sort((a,b)=>a.sortOrder-b.sortOrder||a.name.localeCompare(b.name));
  renderGoalSidebar();
  if(!groups.some(g=>g.id===activeGoalGroupId))activeGoalGroupId=groups[0]?.id||null;
  const selectedGroup=groups.find(g=>g.id===activeGoalGroupId);
+ // Os indicadores do topo pertencem somente à categoria aberta.
+ const categoryGoals=selectedGroup?goals.filter(g=>g.groupId===selectedGroup.id):[];
+ const target=categoryGoals.reduce((a,g)=>a+(Number(g.target)||0),0);
+ const saved=categoryGoals.reduce((a,g)=>a+(Number(g.saved)||0),0);
+ const pct=target?Math.min(100,saved/target*100):0;
+ document.getElementById('goalsCount').textContent=categoryGoals.length;
+ document.getElementById('goalsTargetTotal').textContent=brl(target);
+ document.getElementById('goalsSavedTotal').textContent=brl(saved);
+ document.getElementById('goalsProgress').textContent=pct.toFixed(0)+'%';
  const tabHost=document.getElementById('goalGroupChips');if(tabHost){tabHost.innerHTML='';tabHost.hidden=true}
  const actions=document.getElementById('goalGroupActions');if(actions){actions.innerHTML='';actions.hidden=true}
  const select=document.getElementById('goalGroupSelect');
