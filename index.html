@@ -375,5 +375,44 @@ cardForm.onsubmit=async e=>{
 document.getElementById('goalForm').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target);state.goals.push({id:uid(),name:f.get('name'),target:+f.get('target'),saved:+f.get('saved'),date:f.get('date'),priority:f.get('priority')});e.target.reset();await save()};
 document.getElementById('search').oninput=()=>{document.getElementById('txRows').innerHTML=filtered().map(txRow).join('')||'<tr><td colspan="6" class="empty">Nenhum lançamento.</td></tr>'};document.getElementById('filter').onchange=()=>document.getElementById('search').dispatchEvent(new Event('input'));
 document.getElementById('ask').onclick=()=>{let q=document.getElementById('question').value.toLowerCase(),t=totals(),answer=`Neste mês: ${brl(t.in)} em entradas e ${brl(t.out)} em despesas registradas.`;if(q.includes('fix'))answer+=` Seus compromissos cadastrados somam ${brl(state.commitments.reduce((a,c)=>a+c.amount,0))} por mês.`;document.getElementById('chat').innerHTML+=`<p><b>Você:</b> ${esc(document.getElementById('question').value)}</p><p><b>Assistente:</b> ${answer}</p>`;document.getElementById('question').value=''};
-supabaseReady.then(async client=>{try{const {data,error}=await client.auth.getSession();if(error)throw error;const session=data?.session;if(session)await enterApp(session.user);else{document.getElementById('authGate').style.display='grid';document.getElementById('mainApp').classList.remove('authenticated')}}catch(error){console.error('Falha ao recuperar sessão inicial:',error);document.getElementById('authGate').style.display='grid';authMessage('Não consegui recuperar sua sessão agora. '+(error.message||'Confira sua conexão e tente novamente.'),true)}client.auth.onAuthStateChange((event,session)=>{if(session&&(!currentUser||currentUser.id!==session.user.id)){const user=session.user;setTimeout(()=>enterApp(user),0)}else if(event==='SIGNED_OUT'&&!session&&currentUser){currentUser=null;document.getElementById('mainApp').classList.remove('authenticated');document.getElementById('authGate').style.display='grid';setAuthMode('login')}})}).catch(error=>{console.error('Falha ao inicializar autenticação:',error);document.getElementById('authGate').style.display='grid';authMessage('Não consegui inicializar o acesso. '+(error.message||''),true)});
+supabaseReady.then(async client=>{
+ // Registra o listener antes da leitura inicial para não perder eventos de restauração da sessão.
+ client.auth.onAuthStateChange((event,session)=>{
+  if(session){
+   const user=session.user;
+   setTimeout(()=>enterApp(user),0);
+  }else if((event==='SIGNED_OUT'||event==='INITIAL_SESSION')&&!currentUser){
+   document.getElementById('authGate').style.display='grid';
+   document.getElementById('mainApp').classList.remove('authenticated');
+  }else if(event==='SIGNED_OUT'&&!session&&currentUser){
+   currentUser=null;
+   document.getElementById('mainApp').classList.remove('authenticated');
+   document.getElementById('authGate').style.display='grid';
+   setAuthMode('login');
+  }
+ });
+ try{
+  let {data,error}=await client.auth.getSession();
+  // Se a leitura inicial falhar, tenta recuperar a sessão persistida antes de exibir o login.
+  if(error){
+   const refreshed=await client.auth.refreshSession();
+   if(refreshed.error)throw error;
+   data=refreshed.data;
+  }
+  const session=data?.session;
+  if(session)await enterApp(session.user);
+  else{
+   document.getElementById('authGate').style.display='grid';
+   document.getElementById('mainApp').classList.remove('authenticated');
+  }
+ }catch(error){
+  console.error('Falha ao recuperar sessão inicial:',error);
+  document.getElementById('authGate').style.display='grid';
+  authMessage('Não consegui recuperar sua sessão agora. '+(error.message||'Confira sua conexão e tente novamente.'),true);
+ }
+}).catch(error=>{
+ console.error('Falha ao inicializar autenticação:',error);
+ document.getElementById('authGate').style.display='grid';
+ authMessage('Não consegui inicializar o acesso. '+(error.message||''),true);
+});
 </script></body></html>
