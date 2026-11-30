@@ -132,7 +132,7 @@ function filtered(){let q=(document.getElementById('search')?.value||'').toLower
 function renderCalendar(){
  const input=document.getElementById('calendarMonth');if(!input)return;if(!input.value)input.value=monthNow();
  const p=input.value.split('-').map(Number),year=p[0],m=p[1],first=new Date(year,m-1,1),days=new Date(year,m,0).getDate(),offset=first.getDay(),month=input.value;
- document.getElementById('calendarMonthLabel').textContent=first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+ const calendarMonthLabel=document.getElementById('calendarMonthLabel');if(calendarMonthLabel)calendarMonthLabel.textContent=first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
  const events=[],add=(day,event)=>{if(day>=1&&day<=days)events.push({...event,day,paid:!!event.paid})};
  state.categoryPlans.forEach(x=>{const paid=(x.paymentRecords||[]).some(v=>v.month===month);add(Number(x.dueDay),{id:x.id,recordType:'plan',name:x.name,amount:+x.amount||0,type:x.expenseType==='variable'?'variable':'fixed',paid,detail:(x.expenseType==='variable'?'Despesa variável':'Despesa fixa')+' · '+(x.area==='business'?'Empresarial':'Pessoal')})});
  const due=state.commitments.filter(x=>{const st=x.start||monthNow(),diff=(year-Number(st.slice(0,4)))*12+(m-Number(st.slice(5,7)));return diff>=0&&diff<Number(x.count||0)});
