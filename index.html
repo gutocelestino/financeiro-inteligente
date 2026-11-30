@@ -149,6 +149,7 @@ html,body{background:#101715!important;color:#e7efeb!important}
 
 <div class="modal" id="appConfirmModal" role="dialog" aria-modal="true" aria-labelledby="appConfirmTitle"><div class="modal-box"><h2 id="appConfirmTitle">Confirmar exclusão</h2><p id="appConfirmMessage" class="sub">Tem certeza que deseja excluir?</p><div style="display:flex;justify-content:flex-end;gap:9px;margin-top:22px"><button class="btn" id="appConfirmCancel" type="button">Cancelar</button><button class="btn" id="appConfirmOk" type="button" style="background:var(--red);color:#fff;border-color:var(--red)">Excluir</button></div></div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.119.2';"></script>
 <script>
 // Navegação registrada antes de qualquer inicialização de serviços ou componentes.
 // Assim, um erro em outra parte do app não deixa a barra lateral sem resposta.
@@ -171,27 +172,16 @@ document.getElementById('authToggle').addEventListener('click',()=>{
 });
 let supabase=null;
 const AUTH_STORAGE_KEY='sb-ewputrymjceervtfxxds-auth-token';
-// Carrega o SDK como módulo ES, sem depender de window.supabase ou de bundle UMD.
-const supabaseReady=(async()=>{
-  let sdk;
-  try{
-    sdk=await import('https://esm.sh/@supabase/supabase-js@2.119.2');
-  }catch(firstError){
-    try{
-      sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');
-    }catch(secondError){
-      throw new Error('Não foi possível carregar o SDK do Supabase. Os dois endereços de biblioteca falharam. Detalhe: '+(secondError.message||secondError));
-    }
-  }
-  if(!sdk||typeof sdk.createClient!=='function') throw new Error('O SDK foi carregado, mas a função createClient não foi encontrada.');
-
-  // Usa o armazenamento persistente nativo do Supabase Auth.
-  // A sessão fica no localStorage do domínio e é restaurada automaticamente ao reabrir o app.
+// Usa o bundle UMD oficial carregado antes deste script. Evita import() remoto
+// que pode ficar pendente no navegador e impedir a restauração do login.
+const supabaseReady=Promise.resolve().then(()=>{
+  const sdk=window.supabase;
+  if(!sdk||typeof sdk.createClient!=='function') throw new Error('A biblioteca do Supabase não carregou. Atualize a página ou tente novamente em alguns instantes.');
   supabase=sdk.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
     auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage,storageKey:AUTH_STORAGE_KEY,flowType:'pkce'}
   });
   return supabase;
-})();
+});
 const KEY='financeiro_inteligente_cloud_cache',today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},monthNow=()=>today().slice(0,7);
 const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
