@@ -113,7 +113,7 @@ const supabaseReady=(async()=>{
     }
   }
   if(!sdk||typeof sdk.createClient!=='function') throw new Error('O SDK foi carregado, mas a função createClient não foi encontrada.');
-  supabase=sdk.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
+  supabase=sdk.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storage:window.localStorage,storageKey:'sb-ewputrymjceervtfxxds-auth-token'}});
   return supabase;
 })();
 const KEY='financeiro_inteligente_cloud_cache',today=()=>new Date().toISOString().slice(0,10),monthNow=()=>today().slice(0,7);
@@ -131,8 +131,35 @@ function setAuthMode(mode){authMode=mode;document.getElementById('authTitle').te
 document.getElementById('resendConfirmation').onclick=async()=>{const email=document.getElementById('authEmail').value.trim();if(!email){authMessage('Digite seu e-mail para reenviar a confirmação.',true);return}const btn=document.getElementById('resendConfirmation');btn.disabled=true;try{await supabaseReady;const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://financeiro-inteligente-rho.vercel.app/'}});if(error)throw error;authMessage('Solicitação enviada. Confira sua caixa de entrada e o spam.')}catch(err){authMessage(err.message||'Não foi possível reenviar o e-mail.',true)}finally{btn.disabled=false}};
 document.getElementById('resetPassword').onclick=async()=>{const email=document.getElementById('authEmail').value.trim();if(!email){authMessage('Digite seu e-mail acima para receber o link de recuperação.',true);document.getElementById('authEmail').focus();return}const btn=document.getElementById('resetPassword');btn.disabled=true;try{await supabaseReady;const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:'https://financeiro-inteligente-rho.vercel.app/'});if(error)throw error;authMessage('Se esse e-mail estiver cadastrado, você receberá um link para redefinir a senha. Confira também o spam.')}catch(err){authMessage(err.message||'Não foi possível enviar o link agora.',true)}finally{btn.disabled=false}};
 document.getElementById('authForm').onsubmit=async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;const btn=document.getElementById('authSubmit');btn.disabled=true;btn.textContent='Aguarde...';authMessage('');try{await supabaseReady;if(authMode==='login'){const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.user)throw new Error('O Supabase confirmou a solicitação, mas não retornou os dados da conta. Tente novamente.');await enterApp(data.user);}else{const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:'https://financeiro-inteligente-rho.vercel.app/'}});if(error)throw error;if(data.session){await enterApp(data.session.user)}else{authMessage('Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre.');setAuthMode('login');document.getElementById('resendConfirmation').style.display='block'}}}catch(err){authMessage(err.message||'Não foi possível concluir. Tente novamente.',true)}finally{btn.disabled=false;btn.textContent=authMode==='login'?'Entrar':'Criar conta'}};
-document.getElementById('signOutBtn').onclick=async()=>{await supabase.auth.signOut();currentUser=null;document.getElementById('mainApp').classList.remove('authenticated');document.getElementById('authGate').style.display='grid';setAuthMode('login')};
-let enteringUserId=null;async function enterApp(user){if(!user)return;if(currentUser?.id===user.id&&document.getElementById('mainApp').classList.contains('authenticated'))return;if(enteringUserId===user.id)return;enteringUserId=user.id;currentUser=user;document.getElementById('authGate').style.display='none';document.getElementById('mainApp').classList.add('authenticated');document.getElementById('accountEmail').textContent=user.email||'';let loadError=null;try{await loadCloud()}catch(err){loadError=err;console.error('Falha ao carregar dados da conta:',err)}try{render();const savedView=localStorage.getItem('financeiro_active_view');if(savedView&&document.getElementById(savedView)?.classList.contains('view'))show(savedView)}catch(err){console.error('Falha ao abrir a tela principal:',err)}finally{enteringUserId=null}if(loadError)authMessage('Você entrou, mas não foi possível sincronizar todos os dados. Atualize a página para tentar novamente. '+(loadError.message||loadError),true);}
+document.getElementById('signOutBtn').onclick=async()=>{const btn=document.getElementById('signOutBtn');btn.disabled=true;try{const {error}=await supabase.auth.signOut();if(error)throw error;showLoginScreen()}catch(err){alert('Não consegui encerrar a sessão. '+(err.message||'Tente novamente.'))}finally{btn.disabled=false}};
+let enteringUserId=null,authTransition=0;
+function showLoginScreen(message='',isError=false){
+ currentUser=null;authTransition++;
+ document.getElementById('mainApp').classList.remove('authenticated');
+ document.getElementById('authGate').style.display='grid';
+ document.getElementById('accountEmail').textContent='';
+ setAuthMode('login');
+ if(message)authMessage(message,isError);
+}
+async function enterApp(user){
+ if(!user?.id)return;
+ if(currentUser?.id===user.id&&document.getElementById('mainApp').classList.contains('authenticated'))return;
+ if(enteringUserId===user.id)return;
+ const transition=++authTransition;
+ enteringUserId=user.id;currentUser=user;
+ document.getElementById('authGate').style.display='none';
+ document.getElementById('mainApp').classList.add('authenticated');
+ document.getElementById('accountEmail').textContent=user.email||'';
+ let loadError=null;
+ try{await loadCloud()}catch(err){
+  loadError=err;console.error('Falha ao carregar dados da conta:',err);
+  try{const cached=localStorage.getItem(KEY);if(cached)state=JSON.parse(cached)}catch(cacheError){console.error('Falha ao recuperar dados locais:',cacheError)}
+ }
+ if(transition!==authTransition||currentUser?.id!==user.id){enteringUserId=null;return}
+ try{render();const savedView=localStorage.getItem('financeiro_active_view');if(savedView&&document.getElementById(savedView)?.classList.contains('view'))show(savedView)}catch(err){console.error('Falha ao abrir a tela principal:',err)}
+ enteringUserId=null;
+ if(loadError)authMessage('Você está conectado, mas a sincronização não terminou. Confira sua conexão e atualize a página. '+(loadError.message||loadError),true);
+}
 async function loadCloud(){
  const tables=['finance_transactions','finance_goals','category_plans','installments','installment_payments','credit_cards','category_plan_payments','income_schedules'];
  const results=await Promise.all(tables.map(t=>supabase.from(t).select('*')));
@@ -375,44 +402,35 @@ cardForm.onsubmit=async e=>{
 document.getElementById('goalForm').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target);state.goals.push({id:uid(),name:f.get('name'),target:+f.get('target'),saved:+f.get('saved'),date:f.get('date'),priority:f.get('priority')});e.target.reset();await save()};
 document.getElementById('search').oninput=()=>{document.getElementById('txRows').innerHTML=filtered().map(txRow).join('')||'<tr><td colspan="6" class="empty">Nenhum lançamento.</td></tr>'};document.getElementById('filter').onchange=()=>document.getElementById('search').dispatchEvent(new Event('input'));
 document.getElementById('ask').onclick=()=>{let q=document.getElementById('question').value.toLowerCase(),t=totals(),answer=`Neste mês: ${brl(t.in)} em entradas e ${brl(t.out)} em despesas registradas.`;if(q.includes('fix'))answer+=` Seus compromissos cadastrados somam ${brl(state.commitments.reduce((a,c)=>a+c.amount,0))} por mês.`;document.getElementById('chat').innerHTML+=`<p><b>Você:</b> ${esc(document.getElementById('question').value)}</p><p><b>Assistente:</b> ${answer}</p>`;document.getElementById('question').value=''};
+// Inicialização única: primeiro instala os ouvintes, depois restaura a sessão persistida.
 supabaseReady.then(async client=>{
- // Registra o listener antes da leitura inicial para não perder eventos de restauração da sessão.
  client.auth.onAuthStateChange((event,session)=>{
-  if(session){
-   const user=session.user;
-   setTimeout(()=>enterApp(user),0);
-  }else if((event==='SIGNED_OUT'||event==='INITIAL_SESSION')&&!currentUser){
-   document.getElementById('authGate').style.display='grid';
-   document.getElementById('mainApp').classList.remove('authenticated');
-  }else if(event==='SIGNED_OUT'&&!session&&currentUser){
-   currentUser=null;
-   document.getElementById('mainApp').classList.remove('authenticated');
-   document.getElementById('authGate').style.display='grid';
-   setAuthMode('login');
-  }
+  // Não executar operações Supabase diretamente dentro deste callback.
+  setTimeout(()=>{
+   if(session?.user){
+    if(['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED','PASSWORD_RECOVERY'].includes(event))enterApp(session.user);
+   }else if(event==='SIGNED_OUT'){
+    showLoginScreen();
+   }
+  },0);
  });
  try{
-  let {data,error}=await client.auth.getSession();
-  // Se a leitura inicial falhar, tenta recuperar a sessão persistida antes de exibir o login.
-  if(error){
+  const {data,error}=await client.auth.getSession();
+  if(error)throw error;
+  if(data?.session?.user){
+   await enterApp(data.session.user);
+  }else{
+   // Uma sessão expirada pode ser recuperada pelo refresh token salvo no navegador.
    const refreshed=await client.auth.refreshSession();
-   if(refreshed.error)throw error;
-   data=refreshed.data;
-  }
-  const session=data?.session;
-  if(session)await enterApp(session.user);
-  else{
-   document.getElementById('authGate').style.display='grid';
-   document.getElementById('mainApp').classList.remove('authenticated');
+   if(!refreshed.error&&refreshed.data?.session?.user)await enterApp(refreshed.data.session.user);
+   else showLoginScreen();
   }
  }catch(error){
-  console.error('Falha ao recuperar sessão inicial:',error);
-  document.getElementById('authGate').style.display='grid';
-  authMessage('Não consegui recuperar sua sessão agora. '+(error.message||'Confira sua conexão e tente novamente.'),true);
+  console.error('Falha ao restaurar sessão:',error);
+  showLoginScreen('Não consegui restaurar sua sessão agora. Confira sua conexão e entre novamente. '+(error.message||''),true);
  }
 }).catch(error=>{
  console.error('Falha ao inicializar autenticação:',error);
- document.getElementById('authGate').style.display='grid';
- authMessage('Não consegui inicializar o acesso. '+(error.message||''),true);
+ showLoginScreen('Não consegui iniciar o acesso. Atualize a página e tente novamente. '+(error.message||''),true);
 });
 </script></body></html>
