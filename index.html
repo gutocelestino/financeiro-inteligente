@@ -82,7 +82,7 @@ html,body{background:#101715!important;color:#e7efeb!important}
 <button data-view="planning"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Planejamento</span></button>
 <button data-view="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3"/></svg><span>Calendário</span></button>
 <button data-view="documents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></svg><span>Documentos</span></button>
-<button data-view="charts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h17"/><rect x="7" y="12" width="3" height="5" rx="1"/><rect x="13" y="8" width="3" height="9" rx="1"/><rect x="19" y="5" width="3" height="12" rx="1"/></svg><span>Gráficos</span></button>
+
 
 <button data-view="goals"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Objetivos</span></button>
 <button data-view="assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 8 0 0 0-8 8v4a3 3 0 0 0 3 3h2v-6H7v-1a5 5 0 0 1 10 0v1h-2v6h2a3 3 0 0 0 3-3v-4a8 8 0 0 0-8-8Z"/><path d="M15 19c-.7 1-1.7 1.5-3 1.5"/></svg><span>Assistente</span></button>
@@ -125,24 +125,7 @@ html,body{background:#101715!important;color:#e7efeb!important}
 
 </section>
 
-<section class="view" id="charts"><div class="notice">Acompanhe suas entradas e saídas mês a mês. As entradas são consideradas no mês seguinte ao mês em que foram registradas, conforme o calendário em que você recebe. As despesas permanecem no mês previsto.</div>
-<div class="card annual-chart-card">
- <div class="section-head"><div><h2>Entradas x saídas</h2><p class="sub">Compare os valores de todos os meses. Clique em um mês para ver os detalhes.</p></div><div class="annual-year"><label for="cashflowYear">Ano</label><select id="cashflowYear"></select></div></div>
- <div class="annual-chart-total"><span>Total de entradas no ano</span><strong id="cashflowIncomeTotal" class="green">R$ 0,00</strong></div>
- <div class="annual-chart-total"><span>Total de saídas no ano</span><strong id="cashflowExpenseTotal" class="red">R$ 0,00</strong></div>
- <div class="annual-chart" id="cashflowChart" aria-label="Gráfico anual de entradas e saídas"></div>
- <div class="annual-chart-legend"><span><i style="background:#147d64"></i> Entradas</span><span><i style="background:#c6535b"></i> Saídas</span></div>
- <div id="cashflowMonthDetail" class="income-annual-selected" aria-live="polite">Clique em um mês para consultar o resultado.</div>
- <div id="cashflowTransactions" style="margin-top:10px"></div>
-</div>
-<div class="card annual-chart-card">
- <div class="section-head"><div><h2>Comparativo anual de gastos</h2><p class="sub">Veja quanto saiu em cada mês ou compare as parcelas previstas.</p></div><div class="annual-year"><label for="annualChartYear">Ano</label><select id="annualChartYear"></select></div></div>
- <div class="chart-filters"><button type="button" class="active" data-expense-filter="total">Gastos totais</button><button type="button" data-expense-filter="installments">Parcelas</button></div>
- <div class="annual-chart-total"><span id="annualChartTitle">Total de gastos no ano</span><strong id="annualChartTotal">R$ 0,00</strong></div>
- <div class="annual-chart" id="annualChart" aria-label="Comparativo anual de gastos"></div>
- <div class="annual-chart-legend"><span><i></i> Total por mês</span></div>
- <div id="annualChartDetail" class="income-annual-selected" aria-live="polite">Clique em um mês para consultar o valor.</div>
-</div></section>
+
 <section class="view" id="calendar"><div class="notice">Veja em um só lugar os vencimentos das despesas planejadas e das parcelas. Os compromissos aparecem na data de vencimento cadastrada.</div>
 <div class="card month-toolbar"><div><div class="eyebrow">Agenda financeira</div><h2 style="margin:4px 0 0">Pagamentos do mês</h2></div><div class="month-controls"><button class="btn" id="calendarPrev" type="button">‹</button><input id="calendarMonth" type="month" aria-label="Selecionar mês"><button class="btn" id="calendarNext" type="button">›</button></div></div>
 <div class="calendar-summary" id="calendarSummary"></div><div class="calendar-view-switch"><button class="btn active" id="calendarModeGrid" type="button">Calendário</button><button class="btn" id="calendarModeList" type="button">Lista de tarefas</button></div><div id="calendarGridWrap" class="card calendar-card"><div class="calendar-weekdays"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div><div class="calendar-grid" id="calendarGrid"></div></div>
