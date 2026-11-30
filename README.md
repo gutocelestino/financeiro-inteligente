@@ -6,7 +6,7 @@ Aplicativo web de organização financeira pessoal e empresarial.
 - HTML, CSS e JavaScript
 - Supabase Auth para login e cadastro
 - Supabase Postgres com Row Level Security (RLS) para persistência
-- Vercel para hospedagem estática (deploy a partir da branch `main`)
+- GitHub Pages para hospedagem estática (deploy automático pela branch `main`)
 
 ## Publicação
 Este é um site estático: o arquivo `index.html` fica na raiz. Ao importar o repositório no Vercel, selecione o preset **Other** e deixe Build Command e Output Directory vazios (ou use a configuração padrão de site estático).
