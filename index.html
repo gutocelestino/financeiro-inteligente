@@ -225,7 +225,23 @@ document.getElementById('openCardModal').onclick=()=>{editingCardId=null;cardFor
 document.getElementById('closeCardModal').onclick=()=>cardModal.classList.remove('open');
 window.editCard=id=>{const c=state.creditCards.find(x=>x.id===id);if(!c)return;editingCardId=id;cardForm.elements.name.value=c.name;cardForm.elements.limit.value=c.limit;cardForm.elements.closingDay.value=c.closingDay;cardForm.elements.dueDay.value=c.dueDay;cardForm.elements.area.value=c.area;document.getElementById('cardModalTitle').textContent='Editar cartão';cardModal.classList.add('open')};
 window.removeCard=async id=>{const c=state.creditCards.find(x=>x.id===id);if(!c||!confirm('Excluir o cartão '+c.name+'? As compras parceladas continuarão no planejamento, sem vínculo com esse cartão.'))return;state.commitments.forEach(x=>{if(x.cardId===id)x.cardId=''});state.creditCards=state.creditCards.filter(x=>x.id!==id);await persistCloud();const {error}=await supabase.from('credit_cards').delete().eq('id',id).eq('user_id',currentUser.id);if(error){alert('Não consegui excluir o cartão: '+error.message);return}renderPlanning()};
-cardForm.onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),data={name:String(f.get('name')).trim(),limit:+f.get('limit')||0,closingDay:+f.get('closingDay'),dueDay:+f.get('dueDay'),area:f.get('area')||'personal'};if(editingCardId)Object.assign(state.creditCards.find(x=>x.id===editingCardId),data);else state.creditCards.push({id:uid(),...data});editingCardId=null;cardModal.classList.remove('open');e.target.reset();await save()};
+cardForm.onsubmit=async e=>{
+ e.preventDefault();
+ const submit=cardForm.querySelector('button[type="submit"]'),original=submit.textContent;
+ const f=new FormData(e.target),name=String(f.get('name')||'').trim(),closingDay=Number(f.get('closingDay')),dueDay=Number(f.get('dueDay')),limit=Number(f.get('limit'))||0,area=f.get('area')||'personal';
+ if(!name||!Number.isInteger(closingDay)||closingDay<1||closingDay>31||!Number.isInteger(dueDay)||dueDay<1||dueDay>31){alert('Confira o nome do cartão e os dias de fechamento e vencimento (de 1 a 31).');return}
+ if(!currentUser||!supabase){alert('Sua sessão não está ativa. Entre novamente na sua conta para salvar o cartão.');return}
+ submit.disabled=true;submit.textContent='Salvando...';
+ try{
+  const id=editingCardId||uid(),row={id,user_id:currentUser.id,name,credit_limit:limit,closing_day:closingDay,due_day:dueDay,area};
+  const {error}=await supabase.from('credit_cards').upsert(row,{onConflict:'id'});
+  if(error)throw error;
+  const data={id,name,limit,closingDay,dueDay,area};
+  if(editingCardId){const index=state.creditCards.findIndex(x=>x.id===editingCardId);if(index>=0)state.creditCards[index]=data;else state.creditCards.push(data)}else state.creditCards.push(data);
+  editingCardId=null;cardModal.classList.remove('open');e.target.reset();renderPlanning();
+ }catch(err){console.error('Erro ao salvar cartão:',err);alert('Não consegui salvar o cartão. '+(err.message||'Verifique sua conexão e tente novamente.'))}
+ finally{submit.disabled=false;submit.textContent=original}
+};
 document.getElementById('goalForm').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target);state.goals.push({id:uid(),name:f.get('name'),target:+f.get('target'),saved:+f.get('saved'),date:f.get('date'),priority:f.get('priority')});e.target.reset();await save()};
 document.getElementById('search').oninput=()=>{document.getElementById('txRows').innerHTML=filtered().map(txRow).join('')||'<tr><td colspan="6" class="empty">Nenhum lançamento.</td></tr>'};document.getElementById('filter').onchange=()=>document.getElementById('search').dispatchEvent(new Event('input'));
 document.getElementById('ask').onclick=()=>{let q=document.getElementById('question').value.toLowerCase(),t=totals(),answer=`Neste mês: ${brl(t.in)} em entradas e ${brl(t.out)} em despesas registradas.`;if(q.includes('fix'))answer+=` Seus compromissos cadastrados somam ${brl(state.commitments.reduce((a,c)=>a+c.amount,0))} por mês.`;document.getElementById('chat').innerHTML+=`<p><b>Você:</b> ${esc(document.getElementById('question').value)}</p><p><b>Assistente:</b> ${answer}</p>`;document.getElementById('question').value=''};
