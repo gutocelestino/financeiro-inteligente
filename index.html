@@ -26,6 +26,35 @@ main{padding:34px clamp(18px,4vw,56px);max-width:1500px;width:100%;margin:0 auto
 .dashboard-month-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:16px 0}.dashboard-month-toolbar h2{margin:5px 0 0;text-transform:capitalize}.dashboard-summary{grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%}.dashboard-summary .card{padding:22px}.dashboard-summary .value{font-size:clamp(24px,3vw,34px);margin:8px 0 4px}@media(max-width:650px){.dashboard-month-toolbar{align-items:flex-start;flex-direction:column}.dashboard-summary{grid-template-columns:1fr}}
 
 .planning-annual-card{margin-top:16px}.planning-annual-card .annual-bar{background:linear-gradient(180deg,#df8589,#c6535b)}.planning-annual-card .annual-month.selected{background:rgba(198,83,91,.09);border-radius:8px}.planning-annual-card .income-annual-selected b{color:var(--red)}
+
+/* Tema escuro permanente: reduz áreas claras em todas as telas */
+:root{color-scheme:dark;--bg:#101715;--panel:#19221f;--panel2:#222e29;--line:#34423c;--text:#e7efeb;--muted:#a0b0a8;--green:#43c49a;--green2:#203b31;--red:#f07880;--blue:#83aee0;--shadow:0 8px 28px #0005}
+body{background:var(--bg);color:var(--text)}
+main{background:var(--bg)}
+.card,.modal-box,.dropdown-menu,.popover,.table-wrap{background:var(--panel);color:var(--text);border-color:var(--line)}
+.btn{background:#26332d;color:var(--text);border-color:var(--line)}
+.btn:hover{background:#304139}
+.btn.primary{background:#167b60;color:#fff;border-color:#167b60}
+input,select,textarea{background:#111a16!important;color:var(--text)!important;border:1px solid var(--line)!important;color-scheme:dark}
+input::placeholder,textarea::placeholder{color:#82938a!important}
+option{background:#19221f;color:var(--text)}
+.field label,.stat-label{color:var(--muted)}
+.sub,.hint{color:#a0b0a8}
+.eyebrow{color:#69d5ae}
+.tag,.badge,.pill{background:#263a31;color:#a8e4ca;border-color:#3a5146}
+.income-row,.item,.table-wrap tr,.goal-card,.documents-month-button{border-color:var(--line)}
+.documents-month-button{color:var(--text)}
+.documents-month-button.active{background:#263a31;color:#69d5ae}
+.document-title,.document-content{background:transparent!important;color:var(--text)!important}
+.goal-track,.progress-track,.annual-bar-area{background:#303d36}
+.modal,.overlay{background:#000a}
+hr,.divider{border-color:var(--line)}
+.calendar-day,.calendar-cell,.day-cell{background:#1b2621;color:var(--text);border-color:var(--line)}
+.calendar-day.muted,.calendar-cell.muted{color:#718078}
+.annual-month,.cashflow-month{color:var(--text)}
+.annual-month.selected,.cashflow-month.selected{background:#263a31}
+.notice{background:#1c3028;color:#b6ddca;border-color:#365447}
+.empty,.documents-empty{color:var(--muted)}
 </style></head><body>
 <div id="authGate" class="auth-gate"><div class="auth-card"><div class="brand">◈ <span>FINANCEIRO</span></div><p class="eyebrow">Seu dinheiro, com direção</p><h1 id="authTitle">Entre na sua conta</h1><p class="sub" id="authHelp">Acesse seu financeiro de qualquer dispositivo.</p><form id="authForm"><div class="field"><label>E-mail</label><input id="authEmail" type="email" autocomplete="email" required placeholder="voce@email.com"></div><div class="field"><label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div><button class="btn primary" id="authSubmit" type="submit">Entrar</button></form><button class="auth-switch" id="authToggle" type="button">Ainda não tem conta? Criar conta</button><button class="auth-switch" id="resendConfirmation" type="button">Reenviar e-mail de confirmação</button><button class="auth-switch" id="resetPassword" type="button">Esqueci minha senha</button><p class="auth-message" id="authMessage" role="status"></p><p class="auth-diagnostic" id="authDiagnostic" role="status">Conferindo a sessão neste navegador…</p><small class="sub">Seus dados ficam protegidos na sua conta. Não compartilhe sua senha.</small></div></div>
 <div class="app" id="mainApp"><aside class="sidebar"><div class="brand">◈ <span>FINANCEIRO</span></div><nav class="nav">
