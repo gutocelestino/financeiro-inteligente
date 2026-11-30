@@ -137,8 +137,8 @@ function setAuthMode(mode){authMode=mode;document.getElementById('authTitle').te
 // O evento do botão já foi registrado acima, antes da inicialização do Supabase.
 document.getElementById('resendConfirmation').onclick=async()=>{const email=document.getElementById('authEmail').value.trim();if(!email){authMessage('Digite seu e-mail para reenviar a confirmação.',true);return}const btn=document.getElementById('resendConfirmation');btn.disabled=true;try{await supabaseReady;const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://financeiro-inteligente-rho.vercel.app/'}});if(error)throw error;authMessage('Solicitação enviada. Confira sua caixa de entrada e o spam.')}catch(err){authMessage(err.message||'Não foi possível reenviar o e-mail.',true)}finally{btn.disabled=false}};
 document.getElementById('resetPassword').onclick=async()=>{const email=document.getElementById('authEmail').value.trim();if(!email){authMessage('Digite seu e-mail acima para receber o link de recuperação.',true);document.getElementById('authEmail').focus();return}const btn=document.getElementById('resetPassword');btn.disabled=true;try{await supabaseReady;const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:'https://financeiro-inteligente-rho.vercel.app/'});if(error)throw error;authMessage('Se esse e-mail estiver cadastrado, você receberá um link para redefinir a senha. Confira também o spam.')}catch(err){authMessage(err.message||'Não foi possível enviar o link agora.',true)}finally{btn.disabled=false}};
-document.getElementById('authForm').onsubmit=async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;const btn=document.getElementById('authSubmit');btn.disabled=true;btn.textContent='Aguarde...';authMessage('');try{await supabaseReady;if(authMode==='login'){const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;const {data:sessionData,error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;if(!sessionData?.session?.user)throw new Error('O login foi aceito, mas a sessão não ficou salva neste navegador. Verifique se o armazenamento do navegador está habilitado e tente novamente.');await enterApp(sessionData.session.user);}else{const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:'https://financeiro-inteligente-rho.vercel.app/'}});if(error)throw error;if(data.session){await enterApp(data.session.user)}else{authMessage('Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre.');setAuthMode('login');document.getElementById('resendConfirmation').style.display='block'}}}catch(err){authMessage(err.message||'Não foi possível concluir. Tente novamente.',true)}finally{btn.disabled=false;btn.textContent=authMode==='login'?'Entrar':'Criar conta'}};
-document.getElementById('signOutBtn').onclick=async()=>{const btn=document.getElementById('signOutBtn');btn.disabled=true;try{const {error}=await supabase.auth.signOut();if(error)throw error;showLoginScreen()}catch(err){alert('Não consegui encerrar a sessão. '+(err.message||'Tente novamente.'))}finally{btn.disabled=false}};
+document.getElementById('authForm').onsubmit=async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;const btn=document.getElementById('authSubmit');btn.disabled=true;btn.textContent='Aguarde...';authMessage('');try{await supabaseReady;if(authMode==='login'){const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;if(!data?.session?.user)throw new Error('O login foi aceito, mas o Supabase não retornou uma sessão válida. Tente novamente.');await enterApp(data.session.user);}else{const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:'https://financeiro-inteligente-rho.vercel.app/'}});if(error)throw error;if(data.session){await enterApp(data.session.user)}else{authMessage('Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre.');setAuthMode('login');document.getElementById('resendConfirmation').style.display='block'}}}catch(err){authMessage(err.message||'Não foi possível concluir. Tente novamente.',true)}finally{btn.disabled=false;btn.textContent=authMode==='login'?'Entrar':'Criar conta'}};
+document.getElementById('signOutBtn').onclick=async()=>{const btn=document.getElementById('signOutBtn');btn.disabled=true;try{const {error}=await supabase.auth.signOut({scope:'local'});if(error)throw error;showLoginScreen()}catch(err){alert('Não consegui encerrar a sessão. '+(err.message||'Tente novamente.'))}finally{btn.disabled=false}};
 let enteringUserId=null,authTransition=0;
 function showLoginScreen(message='',isError=false){
  currentUser=null;authTransition++;
@@ -399,23 +399,33 @@ cardForm.onsubmit=async e=>{
 document.getElementById('goalForm').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target);state.goals.push({id:uid(),name:f.get('name'),target:+f.get('target'),saved:+f.get('saved'),date:f.get('date'),priority:f.get('priority')});e.target.reset();await save()};
 document.getElementById('search').oninput=()=>{document.getElementById('txRows').innerHTML=filtered().map(txRow).join('')||'<tr><td colspan="6" class="empty">Nenhum lançamento.</td></tr>'};document.getElementById('filter').onchange=()=>document.getElementById('search').dispatchEvent(new Event('input'));
 document.getElementById('ask').onclick=()=>{let q=document.getElementById('question').value.toLowerCase(),t=totals(),answer=`Neste mês: ${brl(t.in)} em entradas e ${brl(t.out)} em despesas registradas.`;if(q.includes('fix'))answer+=` Seus compromissos cadastrados somam ${brl(state.commitments.reduce((a,c)=>a+c.amount,0))} por mês.`;document.getElementById('chat').innerHTML+=`<p><b>Você:</b> ${esc(document.getElementById('question').value)}</p><p><b>Assistente:</b> ${answer}</p>`;document.getElementById('question').value=''};
-// Autenticação com uma única fonte de verdade: getSession() na inicialização.
-// O listener não tenta abrir o app no INITIAL_SESSION, evitando corrida entre eventos e leitura da sessão.
+// A restauração inicial é conduzida pelo evento oficial INITIAL_SESSION do Supabase.
+// Assim evitamos disputar a leitura inicial com uma segunda chamada manual a getSession().
 let authBootstrapFinished=false;
-supabaseReady.then(async client=>{
- client.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'&&authBootstrapFinished)setTimeout(()=>showLoginScreen('Você saiu da sua conta.'),0);
-  // TOKEN_REFRESHED, USER_UPDATED e INITIAL_SESSION não reinicializam a tela.
+function openFromAuthEvent(session){
+ if(!session?.user)return;
+ Promise.resolve().then(()=>enterApp(session.user)).catch(error=>{
+  console.error('Falha ao abrir o financeiro após evento de autenticação:',error);
+  showLoginScreen('Sua sessão foi reconhecida, mas não foi possível abrir o financeiro. Atualize a página. '+(error.message||''),true);
  });
- try{
-  const {data,error}=await client.auth.getSession();
-  if(error)throw error;
-  if(data?.session?.user)await enterApp(data.session.user);
-  else{showLoginScreen();}
- }catch(error){
-  console.error('Falha ao restaurar sessão salva:',error);
-  showLoginScreen('Não foi possível recuperar sua sessão salva. '+(error.message||'Verifique sua conexão e entre novamente.'),true);
- }finally{authBootstrapFinished=true}
+}
+supabaseReady.then(client=>{
+ client.auth.onAuthStateChange((event,session)=>{
+  if(event==='INITIAL_SESSION'){
+   authBootstrapFinished=true;
+   if(session?.user)openFromAuthEvent(session);
+   else showLoginScreen();
+   return;
+  }
+  if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'||event==='USER_UPDATED'){
+   if(session?.user)openFromAuthEvent(session);
+   return;
+  }
+  if(event==='SIGNED_OUT'){
+   authBootstrapFinished=true;
+   showLoginScreen('Você saiu da sua conta.');
+  }
+ });
 }).catch(error=>{
  console.error('Falha ao inicializar o acesso:',error);
  authBootstrapFinished=true;
