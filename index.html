@@ -219,7 +219,7 @@ document.getElementById('openCommitment').onclick=()=>{editingCommitId=null;cons
 document.getElementById('txForm').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),data={description:f.get('description'),type:f.get('type'),amount:+f.get('amount'),category:f.get('category'),area:f.get('area'),date:f.get('date'),account:'Mercado Pago'};if(editingTxId){Object.assign(state.tx.find(x=>x.id===editingTxId),data)}else state.tx.push({id:uid(),...data});editingTxId=null;e.target.reset();txModal.classList.remove('open');await save()};
 document.getElementById('commitForm').onsubmit=async e=>{
  e.preventDefault();
- const form=e.target,submit=form.querySelector('button[type="submit"]'),original=submit.textContent,f=new FormData(form);
+ const form=e.target,submit=form.querySelector('button.primary')||form.querySelector('button[type="submit"]')||form.querySelector('button'),f=new FormData(form);if(!submit){alert('Não encontrei o botão de salvar. Atualize a página e tente novamente.');return}const original=submit.textContent;
  const name=String(f.get('name')||'').trim(),amount=Number(f.get('amount')),day=Number(f.get('day')),start=String(f.get('start')||''),count=Number(f.get('count')),category=String(f.get('category')||'Parcelas'),area=String(f.get('area')||'personal'),cardId=String(f.get('cardId')||'');
  if(!name||!Number.isFinite(amount)||amount<=0||!Number.isInteger(day)||day<1||day>31||!/^\d{4}-\d{2}$/.test(start)||!Number.isInteger(count)||count<1||count>360){alert('Confira os dados da compra: valor, vencimento, primeira fatura e número de parcelas.');return}
  if(!currentUser||!supabase){alert('Sua sessão não está ativa. Entre novamente para salvar a compra.');return}
