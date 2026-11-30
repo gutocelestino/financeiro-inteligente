@@ -351,7 +351,9 @@ function renderGoals(){
  if(select){
   const selected=select.value;
   select.innerHTML='<option value="">Sem categoria</option>'+groups.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');
-  if([...select.options].some(o=>o.value===selected))select.value=selected;
+  if(selectedGroup)select.value=selectedGroup.id;
+  else if(activeGoalGroupId==='none')select.value='';
+  else if([...select.options].some(o=>o.value===selected))select.value=selected;
  }
  let sections=[];
  if(activeGoalGroupId==='all'){
