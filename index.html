@@ -149,10 +149,22 @@ html,body{background:#101715!important;color:#e7efeb!important}
 
 <div class="modal" id="appConfirmModal" role="dialog" aria-modal="true" aria-labelledby="appConfirmTitle"><div class="modal-box"><h2 id="appConfirmTitle">Confirmar exclusão</h2><p id="appConfirmMessage" class="sub">Tem certeza que deseja excluir?</p><div style="display:flex;justify-content:flex-end;gap:9px;margin-top:22px"><button class="btn" id="appConfirmCancel" type="button">Cancelar</button><button class="btn" id="appConfirmOk" type="button" style="background:var(--red);color:#fff;border-color:var(--red)">Excluir</button></div></div></div>
 
-<script>function toggleNewGoalGroupForm(force){const form=document.getElementById('goalGroupForm');const open=typeof force==='boolean'?force:form.style.display==='none';form.style.display=open?'flex':'none';if(open)form.elements.name.focus();else form.reset()}
+<script>function toggleNewGoalGroupForm(force){const form=document.getElementById('goalGroupForm');if(!form)return;const open=typeof force==='boolean'?force:getComputedStyle(form).display==='none';form.style.display=open?'flex':'none';if(open)form.elements.name.focus();else form.reset()}
 
 // Navegação registrada antes de qualquer inicialização de serviços ou componentes.
 // Assim, um erro em outra parte do app não deixa a barra lateral sem resposta.
+// Impede que os formulários da área Objetivos naveguem/recarreguem a página.
+ // O preventDefault no capture bloqueia o envio nativo, mas deixa os handlers
+ // de submit registrados nos próprios formulários executarem normalmente.
+ document.addEventListener('submit',event=>{
+  const form=event.target;
+  if(form instanceof HTMLFormElement&&(
+   form.closest('#goals')||
+   ['goalActionForm','goalGroupEditForm'].includes(form.id)
+  )){
+   event.preventDefault();
+  }
+ },true);
 document.addEventListener('click',event=>{
  const categoryButton=event.target.closest('[data-goal-category]');
  if(categoryButton){
