@@ -132,7 +132,7 @@ function renderCalendar(){
  const input=document.getElementById('calendarMonth');if(!input)return;if(!input.value)input.value=monthNow();
  const p=input.value.split('-').map(Number),year=p[0],m=p[1],first=new Date(year,m-1,1),days=new Date(year,m,0).getDate(),offset=first.getDay();
  document.getElementById('calendarMonthLabel').textContent=first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
- const events=[],add=(day,event)=>{if(day>=1&&day<=31)events.push({...event,day})};
+ const events=[],add=(day,event)=>{if(day>=1&&day<=days)events.push({...event,day})};
  state.categoryPlans.forEach(x=>add(Number(x.dueDay),{name:x.name,amount:+x.amount||0,type:x.expenseType==='variable'?'variable':'fixed',detail:(x.expenseType==='variable'?'Despesa variável':'Despesa fixa')+' · '+(x.area==='business'?'Empresarial':'Pessoal')}));
  const due=state.commitments.filter(x=>{const st=x.start||monthNow(),diff=(year-Number(st.slice(0,4)))*12+(m-Number(st.slice(5,7)));return diff>=0&&diff<Number(x.count||0)});
  const groups={};due.filter(x=>x.cardId).forEach(x=>{const c=state.creditCards.find(z=>z.id===x.cardId),k=x.cardId;if(!groups[k])groups[k]={name:'Fatura '+(c?c.name:'Cartão'),amount:0,type:'installment',detail:'Parcelas do cartão',day:c?Number(c.dueDay):Number(x.day)};groups[k].amount+=Number(x.amount)||0});
