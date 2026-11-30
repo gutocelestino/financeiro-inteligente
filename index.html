@@ -55,6 +55,19 @@ hr,.divider{border-color:var(--line)}
 .annual-month.selected,.cashflow-month.selected{background:#263a31}
 .notice{background:#1c3028;color:#b6ddca;border-color:#365447}
 .empty,.documents-empty{color:var(--muted)}
+
+/* Tela de acesso também acompanha o tema escuro */
+html,body{background:#101715!important;color:#e7efeb!important}
+.auth-gate{background:radial-gradient(circle at 15% 10%,#203b30 0,transparent 42%),#101715!important;color:#e7efeb!important}
+.auth-card{background:#19221f!important;border:1px solid #34423c!important;color:#e7efeb!important;box-shadow:0 24px 80px #0008!important}
+.auth-card .brand{color:#e7efeb!important}.auth-card .brand span{color:#69d5ae!important}
+.auth-card h1,.auth-card p,.auth-card small,.auth-card label{color:#e7efeb!important}
+.auth-card .sub{color:#a0b0a8!important}.auth-card .eyebrow{color:#69d5ae!important}
+.auth-card .auth-switch{color:#69d5ae!important}.auth-card .auth-message{color:#69d5ae!important}
+.auth-card .auth-diagnostic{background:#222e29!important;color:#b7c8bf!important}
+.auth-card input{background:#111a16!important;color:#e7efeb!important;border:1px solid #405149!important}
+.auth-card input::placeholder{color:#91a198!important}
+.auth-card .btn.primary{background:#167b60!important;color:#fff!important;border-color:#167b60!important}
 </style></head><body>
 <div id="authGate" class="auth-gate"><div class="auth-card"><div class="brand">◈ <span>FINANCEIRO</span></div><p class="eyebrow">Seu dinheiro, com direção</p><h1 id="authTitle">Entre na sua conta</h1><p class="sub" id="authHelp">Acesse seu financeiro de qualquer dispositivo.</p><form id="authForm"><div class="field"><label>E-mail</label><input id="authEmail" type="email" autocomplete="email" required placeholder="voce@email.com"></div><div class="field"><label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div><button class="btn primary" id="authSubmit" type="submit">Entrar</button></form><button class="auth-switch" id="authToggle" type="button">Ainda não tem conta? Criar conta</button><button class="auth-switch" id="resendConfirmation" type="button">Reenviar e-mail de confirmação</button><button class="auth-switch" id="resetPassword" type="button">Esqueci minha senha</button><p class="auth-message" id="authMessage" role="status"></p><p class="auth-diagnostic" id="authDiagnostic" role="status">Conferindo a sessão neste navegador…</p><small class="sub">Seus dados ficam protegidos na sua conta. Não compartilhe sua senha.</small></div></div>
 <div class="app" id="mainApp"><aside class="sidebar"><div class="brand">◈ <span>FINANCEIRO</span></div><nav class="nav">
