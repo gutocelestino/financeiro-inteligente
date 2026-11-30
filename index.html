@@ -68,6 +68,11 @@ html,body{background:#101715!important;color:#e7efeb!important}
 .auth-card input{background:#111a16!important;color:#e7efeb!important;border:1px solid #405149!important}
 .auth-card input::placeholder{color:#91a198!important}
 .auth-card .btn.primary{background:#167b60!important;color:#fff!important;border-color:#167b60!important}
+
+/* Gráficos anuais: remover trilho cinza atrás das barras */
+.annual-chart .annual-bar-area,.annual-bar-area{background:transparent!important;box-shadow:none!important;border:0!important}
+.annual-chart .annual-month{background:transparent!important}
+.income-chart-point.selected{background:transparent!important}
 </style></head><body>
 <div id="authGate" class="auth-gate"><div class="auth-card"><div class="brand">◈ <span>FINANCEIRO</span></div><p class="eyebrow">Seu dinheiro, com direção</p><h1 id="authTitle">Entre na sua conta</h1><p class="sub" id="authHelp">Acesse seu financeiro de qualquer dispositivo.</p><form id="authForm"><div class="field"><label>E-mail</label><input id="authEmail" type="email" autocomplete="email" required placeholder="voce@email.com"></div><div class="field"><label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div><button class="btn primary" id="authSubmit" type="submit">Entrar</button></form><button class="auth-switch" id="authToggle" type="button">Ainda não tem conta? Criar conta</button><button class="auth-switch" id="resendConfirmation" type="button">Reenviar e-mail de confirmação</button><button class="auth-switch" id="resetPassword" type="button">Esqueci minha senha</button><p class="auth-message" id="authMessage" role="status"></p><p class="auth-diagnostic" id="authDiagnostic" role="status">Conferindo a sessão neste navegador…</p><small class="sub">Seus dados ficam protegidos na sua conta. Não compartilhe sua senha.</small></div></div>
 <div class="app" id="mainApp"><aside class="sidebar"><div class="brand">◈ <span>FINANCEIRO</span></div><nav class="nav">
