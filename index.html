@@ -492,24 +492,13 @@ function openFromAuthEvent(session){
   showLoginScreen('Sua sessão foi reconhecida, mas não foi possível abrir o financeiro. Atualize a página. '+(error.message||''),true);
  });
 }
-supabaseReady.then(client=>{
+supabaseReady.then(async client=>{
  client.auth.onAuthStateChange((event,session)=>{
   reportAuthState(event,session);
   if(event==='INITIAL_SESSION'){
    authBootstrapFinished=true;
-   if(session?.user){openFromAuthEvent(session);return}
-   // Se existe um registro salvo, faz uma única segunda leitura para distinguir
-   // ausência de sessão de falha transitória ao restaurar/renovar o token.
-   if(authStorageState()!=='nenhuma sessão salva'){
-    client.auth.getSession().then(({data,error})=>{
-     reportAuthState('RECUPERAÇÃO EXTRA',data?.session,error);
-     if(data?.session?.user)openFromAuthEvent(data.session);
-     else showLoginScreen(error?'Não foi possível restaurar sua sessão: '+(error.message||'erro de autenticação'):'Há dados de sessão salvos, mas o Supabase não conseguiu validá-los. Entre novamente.',true);
-    }).catch(error=>{
-     reportAuthState('ERRO NA RECUPERAÇÃO',null,error);
-     showLoginScreen('Falha ao recuperar a sessão salva: '+(error.message||''),true);
-    });
-   }else showLoginScreen();
+   if(session?.user)openFromAuthEvent(session);
+   else if(!session)showLoginScreen();
    return;
   }
   if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'||event==='USER_UPDATED'){
@@ -521,9 +510,23 @@ supabaseReady.then(client=>{
    showLoginScreen('Você saiu da sua conta.');
   }
  });
+ // Confere a sessão diretamente; não depende apenas do evento INITIAL_SESSION.
+ reportAuthState('SDK carregado; verificando sessão salva');
+ try{
+  const {data,error}=await client.auth.getSession();
+  authBootstrapFinished=true;
+  if(error)throw error;
+  reportAuthState('VERIFICAÇÃO INICIAL',data?.session);
+  if(data?.session?.user)openFromAuthEvent(data.session);
+  else showLoginScreen();
+ }catch(error){
+  reportAuthState('ERRO AO VERIFICAR SESSÃO',null,error);
+  showLoginScreen('Não foi possível recuperar sua sessão: '+(error.message||'erro de autenticação'),true);
+ }
 }).catch(error=>{
  console.error('Falha ao inicializar o acesso:',error);
  authBootstrapFinished=true;
+ reportAuthState('ERRO AO INICIAR SDK',null,error);
  showLoginScreen('Não foi possível iniciar o acesso. Atualize a página e tente novamente. '+(error.message||''),true);
 });
 document.addEventListener('visibilitychange',async()=>{
