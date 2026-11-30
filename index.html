@@ -62,13 +62,14 @@ main{padding:34px clamp(18px,4vw,56px);max-width:1500px;width:100%;margin:0 auto
  <div class="annual-chart-legend"><span><i></i> Valor previsto por mês</span><small id="annualChartNote">Valores calculados com base no planejamento cadastrado.</small></div>
 </div>
 <div class="card annual-chart-card">
- <div class="section-head"><div><h2>Entradas x saídas</h2><p class="sub">Compare quanto entrou e quanto saiu em cada mês do ano.</p></div><span class="tag">Movimentações reais</span></div>
- <div class="annual-chart-total"><span>Total de entradas no ano</span><strong id="cashflowIncomeTotal" class="green">R$ 0,00</strong></div>
- <div class="annual-chart-total"><span>Total de saídas no ano</span><strong id="cashflowExpenseTotal" class="red">R$ 0,00</strong></div>
+ <div class="section-head"><div><h2>Entradas x saídas</h2><p class="sub">Alterne entre a visão do ano inteiro e o detalhe de um mês.</p></div><div class="calendar-view-switch"><button class="btn active" id="cashflowAnnualMode" type="button">Anual</button><button class="btn" id="cashflowMonthlyMode" type="button">Mensal</button></div></div>
+ <div class="month-controls" style="justify-content:flex-end;margin:12px 0"><div id="cashflowYearFilter" class="field"><label for="cashflowYear">Ano</label><select id="cashflowYear"></select></div><div id="cashflowMonthFilter" class="field" style="display:none"><label for="cashflowMonth">Mês</label><input id="cashflowMonth" type="month"></div></div>
+ <div class="annual-chart-total"><span id="cashflowIncomeLabel">Total de entradas no ano</span><strong id="cashflowIncomeTotal" class="green">R$ 0,00</strong></div>
+ <div class="annual-chart-total"><span id="cashflowExpenseLabel">Total de saídas no ano</span><strong id="cashflowExpenseTotal" class="red">R$ 0,00</strong></div>
  <div class="annual-chart" id="cashflowChart" aria-label="Gráfico mensal de entradas e saídas"></div>
- <div class="annual-chart-legend"><span><i style="background:#147d64"></i> Entradas</span><span><i style="background:#c6535b"></i> Saídas</span><small>Somente movimentações registradas no Financeiro Inteligente.</small></div>
- <p class="hint" style="margin:10px 0 0">Clique em uma coluna para ver os valores daquele mês. Meses sem lançamentos aparecem zerados.</p>
+ <div class="annual-chart-legend"><span><i style="background:#147d64"></i> Entradas</span><span><i style="background:#c6535b"></i> Saídas</span><small>Valores calculados a partir das movimentações registradas.</small></div>
  <div id="cashflowMonthDetail" class="sub" style="margin-top:10px" aria-live="polite"></div>
+ <div id="cashflowTransactions" style="margin-top:14px"></div>
 </div></section>
 <section class="view" id="calendar"><div class="notice">Veja em um só lugar os vencimentos das despesas planejadas e das parcelas. Os compromissos aparecem na data de vencimento cadastrada.</div>
 <div class="card month-toolbar"><div><div class="eyebrow">Agenda financeira</div><h2 style="margin:4px 0 0">Pagamentos do mês</h2></div><div class="month-controls"><button class="btn" id="calendarPrev" type="button">‹</button><input id="calendarMonth" type="month" aria-label="Selecionar mês"><button class="btn" id="calendarNext" type="button">›</button></div></div>
@@ -211,19 +212,35 @@ document.getElementById('calendarModeGrid').onclick=()=>{document.getElementById
 document.getElementById('calendarModeList').onclick=()=>{document.getElementById('calendarGridWrap').style.display='none';document.getElementById('calendarListWrap').style.display='block';document.getElementById('calendarModeList').classList.add('active');document.getElementById('calendarModeGrid').classList.remove('active')};
 function shiftCalendarMonth(delta){const input=document.getElementById('calendarMonth'),d=new Date((input.value||monthNow())+'-15T12:00:00');d.setMonth(d.getMonth()+delta);input.value=d.toISOString().slice(0,7);renderCalendar()}
 document.getElementById('calendarMonth').onchange=renderCalendar;document.getElementById('calendarPrev').onclick=()=>shiftCalendarMonth(-1);document.getElementById('calendarNext').onclick=()=>shiftCalendarMonth(1);
+let cashflowMode='annual';
+function cashflowRows(monthKey){return state.tx.filter(x=>String(x.date||'').slice(0,7)===monthKey)}
 function renderCashflowChart(year){
- const monthly=Array.from({length:12},(_,i)=>{const month=String(i+1).padStart(2,'0'),key=year+'-'+month,rows=state.tx.filter(x=>String(x.date||'').startsWith(key)),income=rows.filter(x=>x.type==='income').reduce((a,x)=>a+(Number(x.amount)||0),0),expense=rows.filter(x=>x.type==='expense').reduce((a,x)=>a+(Number(x.amount)||0),0);return{month,income,expense}});
+ const monthInput=document.getElementById('cashflowMonth'),monthKey=cashflowMode==='monthly'?(monthInput.value||monthNow()):null;
+ const monthly=cashflowMode==='annual'?Array.from({length:12},(_,i)=>{const m=String(i+1).padStart(2,'0'),key=year+'-'+m,rows=cashflowRows(key);return{month:m,key,income:rows.filter(x=>x.type==='income').reduce((a,x)=>a+(Number(x.amount)||0),0),expense:rows.filter(x=>x.type==='expense').reduce((a,x)=>a+(Number(x.amount)||0),0)}}):(()=>{const rows=cashflowRows(monthKey);return[{month:monthKey.slice(5,7),key:monthKey,income:rows.filter(x=>x.type==='income').reduce((a,x)=>a+(Number(x.amount)||0),0),expense:rows.filter(x=>x.type==='expense').reduce((a,x)=>a+(Number(x.amount)||0),0)}]})();
  const max=Math.max(...monthly.flatMap(x=>[x.income,x.expense]),1),sumIn=monthly.reduce((a,x)=>a+x.income,0),sumOut=monthly.reduce((a,x)=>a+x.expense,0);
+ document.getElementById('cashflowIncomeLabel').textContent='Total de entradas '+(cashflowMode==='annual'?'no ano':'no mês');
+ document.getElementById('cashflowExpenseLabel').textContent='Total de saídas '+(cashflowMode==='annual'?'no ano':'no mês');
  document.getElementById('cashflowIncomeTotal').textContent=brl(sumIn);document.getElementById('cashflowExpenseTotal').textContent=brl(sumOut);
- document.getElementById('cashflowChart').innerHTML=monthly.map(x=>{const label=new Date(year+'-'+x.month+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','');return '<button type="button" class="annual-month cashflow-month" data-cashflow-month="'+x.month+'" title="'+label+'/'+year+' · Entradas '+brl(x.income)+' · Saídas '+brl(x.expense)+'" style="border:0;background:transparent;color:inherit;cursor:pointer;padding:0"><div class="cashflow-bars"><div class="cashflow-bar income" style="height:'+Math.max(x.income?3:0,x.income/max*100)+'%" aria-label="Entradas '+brl(x.income)+'"></div><div class="cashflow-bar expense" style="height:'+Math.max(x.expense?3:0,x.expense/max*100)+'%" aria-label="Saídas '+brl(x.expense)+'"></div></div><small>'+label+'</small></button>'}).join('');
- document.querySelectorAll('[data-cashflow-month]').forEach(btn=>btn.onclick=()=>{const x=monthly.find(m=>m.month===btn.dataset.cashflowMonth),label=new Date(year+'-'+x.month+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});document.getElementById('cashflowMonthDetail').textContent=label+': Entradas '+brl(x.income)+' · Saídas '+brl(x.expense)+' · Saldo '+brl(x.income-x.expense)});
- document.getElementById('cashflowMonthDetail').textContent='Selecione um mês no gráfico para ver o detalhamento.';
+ document.getElementById('cashflowChart').innerHTML=monthly.map(x=>{const label=cashflowMode==='annual'?new Date(x.key+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.',''):new Date(x.key+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});return '<div class="annual-month cashflow-month" title="'+label+' · Entradas '+brl(x.income)+' · Saídas '+brl(x.expense)+'"><div class="cashflow-bars"><div class="cashflow-bar income" style="height:'+Math.max(x.income?3:0,x.income/max*100)+'%" title="Entradas '+brl(x.income)+'"></div><div class="cashflow-bar expense" style="height:'+Math.max(x.expense?3:0,x.expense/max*100)+'%" title="Saídas '+brl(x.expense)+'"></div></div><small>'+label+'</small></div>'}).join('');
+ document.getElementById('cashflowMonthDetail').textContent=cashflowMode==='annual'?'Visão anual de '+year+'. Alterne para Mensal para consultar os lançamentos.':new Date(monthKey+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})+' · Saldo: '+brl(sumIn-sumOut);
+ const details=cashflowMode==='monthly'?cashflowRows(monthKey).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="income-row"><div><b>'+esc(x.description)+'</b><small>'+dateBR(x.date)+' · '+esc(x.category||'Sem categoria')+' · '+(x.type==='income'?'Entrada':'Saída')+'</small></div><strong class="'+(x.type==='income'?'green':'red')+'">'+(x.type==='income'?'+ ':'− ')+brl(x.amount)+'</strong></div>').join(''):'';
+ document.getElementById('cashflowTransactions').innerHTML=cashflowMode==='monthly'?(details||'<div class="empty">Nenhuma entrada ou saída registrada neste mês.</div>'):'';
+}
+function setCashflowMode(mode){
+ cashflowMode=mode;document.getElementById('cashflowAnnualMode').classList.toggle('active',mode==='annual');document.getElementById('cashflowMonthlyMode').classList.toggle('active',mode==='monthly');document.getElementById('cashflowYearFilter').style.display=mode==='annual'?'':'none';document.getElementById('cashflowMonthFilter').style.display=mode==='monthly'?'':'none';renderCashflowChart(Number(document.getElementById('cashflowYear').value||monthNow().slice(0,4)));
+}
+function initCashflowFilters(){
+ const yearSelect=document.getElementById('cashflowYear'),monthInput=document.getElementById('cashflowMonth');
+ if(!yearSelect.options.length){const current=Number(monthNow().slice(0,4));for(let y=current-5;y<=current+2;y++){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);yearSelect.appendChild(o)}yearSelect.value=String(current)}
+ if(!monthInput.value)monthInput.value=monthNow();
+ document.getElementById('cashflowAnnualMode').onclick=()=>setCashflowMode('annual');document.getElementById('cashflowMonthlyMode').onclick=()=>setCashflowMode('monthly');yearSelect.onchange=()=>renderCashflowChart(Number(yearSelect.value));monthInput.onchange=()=>renderCashflowChart(Number(monthInput.value.slice(0,4)));
 }
 function renderAnnualChart(){
  const yearSelect=document.getElementById('annualChartYear');
  if(!yearSelect)return;
  if(!yearSelect.options.length){const current=Number(monthNow().slice(0,4));for(let y=current-2;y<=current+3;y++){const opt=document.createElement('option');opt.value=String(y);opt.textContent=String(y);yearSelect.appendChild(opt)}yearSelect.value=String(current)}
  const year=Number(yearSelect.value);
+ initCashflowFilters();
  renderCashflowChart(year);
  const monthData=Array.from({length:12},(_,i)=>{
   const month=String(i+1).padStart(2,'0');
